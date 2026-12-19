@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>SECONDLY — Digital Rack</title>
+<style>
+:root{--ink:#171717;--muted:#777;--line:#e9e9e9;--paper:#fff;--accent:#b56b45}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:Arial,Helvetica,sans-serif}
+header{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;border-bottom:1px solid #f1f1f1}
+.brand{font-size:13px;letter-spacing:.22em;font-weight:700}
+.brand span{font-weight:400;color:#888}
+button{font:inherit;cursor:pointer}
+.admin-trigger{border:0;background:none;color:#888;font-size:12px;padding:10px}
+main{min-height:calc(100vh - 64px);display:flex;flex-direction:column;justify-content:center;padding:35px 0 55px}
+.intro{text-align:center;padding:0 20px 34px}
+.intro h1{font-size:clamp(22px,3vw,34px);font-weight:400;letter-spacing:.02em;margin:0 0 8px}
+.intro p{margin:0;color:#888;font-size:12px;letter-spacing:.08em}
+.rack-shell{position:relative;width:100%;overflow:hidden}
+.rack-top{height:34px;position:relative;margin:0 5vw}
+.rack-top:before{content:"";position:absolute;left:0;right:0;top:15px;height:5px;border-radius:8px;background:linear-gradient(#d5d5d5,#888 45%,#eee 70%,#aaa);box-shadow:0 2px 3px #0001}
+.rack-top:after{content:"";position:absolute;right:0;top:5px;width:9px;height:22px;border-radius:6px;background:linear-gradient(90deg,#aaa,#eee,#888)}
+.rack-scroll{display:flex;align-items:flex-start;gap:0;overflow-x:auto;overflow-y:hidden;padding:0 7vw 24px;scroll-behavior:smooth;scroll-snap-type:x proximity;cursor:grab;scrollbar-width:none;touch-action:pan-x}
+.rack-scroll::-webkit-scrollbar{display:none}
+.rack-scroll.dragging{cursor:grabbing;scroll-behavior:auto}
+.garment{position:relative;flex:0 0 clamp(112px,14vw,178px);height:clamp(240px,32vw,350px);scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;padding:0 8px;transition:transform .2s}
+.hanger{height:33px;width:100%;position:relative;flex:none}
+.hanger:before{content:"";position:absolute;left:50%;top:-1px;width:14px;height:13px;border:2px solid #aaa;border-bottom:0;border-radius:10px 10px 0 0;transform:translateX(-50%)}
+.hanger:after{content:"";position:absolute;left:50%;top:10px;width:70%;height:13px;border-top:2px solid #b8b8b8;border-left:2px solid #b8b8b8;border-right:2px solid #b8b8b8;transform:translateX(-50%);clip-path:polygon(0 0,100% 0,50% 100%)}
+.garment-art{position:relative;width:82%;height:clamp(165px,22vw,245px);filter:drop-shadow(0 7px 5px #0000000c);transition:transform .25s}
+.garment:hover .garment-art{transform:translateY(4px) scale(1.025)}
+.shape{position:absolute;inset:0;background:var(--fabric,#b7b0a5);clip-path:polygon(28% 0,43% 5%,57% 5%,72% 0,100% 16%,86% 37%,75% 30%,78% 100%,22% 100%,25% 30%,14% 37%,0 16%);border-radius:8px 8px 3px 3px}
+.shape:after{content:"";position:absolute;left:50%;top:7%;height:89%;width:1px;background:#ffffff45}
+.garment-art.pants .shape{clip-path:polygon(15% 0,85% 0,100% 100%,59% 100%,50% 42%,41% 100%,0 100%)}
+.garment-art.skirt .shape{clip-path:polygon(25% 0,75% 0,100% 100%,0 100%)}
+.garment-art.jacket .shape{clip-path:polygon(28% 0,43% 5%,57% 5%,72% 0,100% 16%,86% 37%,75% 30%,78% 100%,22% 100%,25% 30%,14% 37%,0 16%)}
+.garment-art.jacket .shape:before{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;background:#2222}
+.item-meta{text-align:center;margin-top:12px;line-height:1.5}
+.item-meta strong{display:block;font-size:11px;font-weight:600;letter-spacing:.04em}
+.item-meta small{display:block;font-size:10px;color:#888}
+.hint{text-align:center;color:#aaa;font-size:11px;letter-spacing:.06em;margin-top:4px}
+.detail-backdrop,.admin-backdrop{position:fixed;inset:0;background:#0005;display:none;align-items:flex-end;justify-content:center;z-index:5}
+.detail-backdrop.open,.admin-backdrop.open{display:flex}
+.detail{background:#fff;width:min(760px,100%);max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:24px;position:relative}
+.close{position:absolute;right:18px;top:15px;border:0;background:#f4f4f4;border-radius:50%;width:34px;height:34px;font-size:18px}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:18px}
+.photos{display:flex;gap:10px;overflow-x:auto}
+.photo{min-width:45%;height:260px;background:#f4f4f2;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.photo img{width:100%;height:100%;object-fit:contain}
+.photo .garment-art{height:190px;width:70%}
+.details h2{font-size:23px;font-weight:400;margin:4px 0 8px}
+.price{font-size:18px;margin:12px 0}
+.details p{font-size:13px;line-height:1.6;color:#555;white-space:pre-wrap}
+.detail-spec{font-size:12px;line-height:1.9;color:#666}
+.admin{background:white;width:min(620px,100%);max-height:90vh;overflow:auto;padding:25px;border-radius:18px 18px 0 0}
+.admin h2{font-size:20px;font-weight:400;margin:0 0 18px}
+form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+form label{font-size:11px;color:#777;display:flex;flex-direction:column;gap:6px}
+form input,form textarea{border:1px solid #ddd;border-radius:7px;padding:10px;font:inherit;font-size:13px;width:100%}
+form textarea{min-height:85px;resize:vertical}
+form .wide{grid-column:1/-1}
+.primary{border:0;background:#171717;color:white;border-radius:7px;padding:12px 16px}
+.secondary{border:1px solid #ddd;background:white;border-radius:7px;padding:11px 14px}
+.admin-actions{display:flex;gap:10px;align-items:center;justify-content:flex-end;margin-top:16px}
+#manageList{margin-top:20px;border-top:1px solid var(--line);padding-top:12px}
+.manage-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #eee;font-size:12px}
+.manage-row button{border:0;background:none;color:#a33}
+footer{text-align:center;color:#bbb;font-size:10px;letter-spacing:.12em;padding:25px}
+@media(max-width:600px){header{padding:0 16px}.intro{padding-bottom:22px}.rack-scroll{padding-left:4vw;padding-right:4vw}.garment{flex-basis:128px;height:270px}.garment-art{height:185px}.detail{padding:20px 16px}.detail-grid{grid-template-columns:1fr}.photo{height:220px}form{grid-template-columns:1fr}.wide{grid-column:auto}}
+</style>
+</head>
+<body>
+<header><div class="brand">SECONDLY <span>/ DIGITAL RACK</span></div><button class="admin-trigger" id="adminOpen">Verwalten</button></header>
+<main>
+ <div class="intro"><h1>Dein nächstes Lieblingsstück.</h1><p>VINTAGE · SECOND HAND · SELECTED PIECES</p></div>
+ <div class="rack-shell">
+  <div class="rack-top"></div>
+  <div class="rack-scroll" id="rack" aria-label="Kleiderstange – horizontal wischen"></div>
+ </div>
+ <div class="hint">← WISCHEN ZUM ENTDECKEN →</div>
+</main>
+<footer>SECONDLY · SELECTED WITH CARE</footer>
+<div class="detail-backdrop" id="detailBackdrop"><section class="detail"><button class="close" id="detailClose">×</button><div class="detail-grid"><div class="photos" id="photos"></div><div class="details"><div class="intro-tag" style="font-size:10px;letter-spacing:.15em;color:#999">SECONDLY SELECTED</div><h2 id="dName"></h2><div class="detail-spec" id="dSpecs"></div><div class="price" id="dPrice"></div><p id="dDescription"></p></div></div></section></div>
+<div class="admin-backdrop" id="adminBackdrop"><section class="admin"><button class="close" id="adminClose">×</button><h2>Stange verwalten</h2>
+<form id="itemForm">
+<label>Artikelname<input name="name" required placeholder="z. B. Vintage Hemd"></label>
+<label>Marke<input name="brand" placeholder="Marke"></label>
+<label>Größe<input name="size" placeholder="z. B. M / 38"></label>
+<label>Preis (€)<input name="price" type="number" step="0.50" placeholder="12"></label>
+<label>Maße<input name="measurements" placeholder="Brust 54 cm, Länge 70 cm"></label>
+<label>Zustand<input name="condition" placeholder="Sehr gut"></label>
+<label class="wide">Beschreibung<textarea name="description" placeholder="Material, Besonderheiten, Hinweise …"></textarea></label>
+<label>Foto vorne<input name="front" type="file" accept="image/*"></label>
+<label>Foto hinten<input name="back" type="file" accept="image/*"></label>
+<div class="wide admin-actions"><button type="button" class="secondary" id="cancelEdit">Abbrechen</button><button class="primary" type="submit">Artikel hinzufügen</button></div>
+</form><div id="manageList"></div></section></div>
+<script>
+const starter=[
+ {id:1,name:"Vintage Strickpullover",brand:"Selected vintage",size:"M",price:"18",measurements:"Beispielmaße: Brust 54 cm · Länge 66 cm",condition:"Sehr guter Zustand",description:"Ein Beispielartikel als Platzhalter. Im Bereich „Verwalten“ kannst du deine eigenen Stücke und Fotos eintragen.",color:"#b8a18e",type:""},
+ {id:2,name:"Retro Hemd",brand:"Vintage",size:"L",price:"14",measurements:"Beispielmaße: Brust 58 cm · Länge 74 cm",condition:"Guter Zustand",description:"Platzhalterartikel – einfach durch einen echten Artikel ersetzen.",color:"#718078",type:""},
+ {id:3,name:"Cordhose",brand:"Vintage",size:"W32",price:"22",measurements:"Beispielmaße: Bund 42 cm · Länge 102 cm",condition:"Sehr guter Zustand",description:"Platzhalterartikel – eigene Angaben und Bilder kannst du ergänzen.",color:"#9a765c",type:"pants"},
+ {id:4,name:"Statement Bluse",brand:"Vintage",size:"38",price:"16",measurements:"Beispielmaße: Brust 52 cm · Länge 62 cm",condition:"Sehr guter Zustand",description:"Platzhalterartikel.",color:"#b7a4aa",type:""},
+ {id:5,name:"Vintage Jacke",brand:"Vintage",size:"M",price:"29",measurements:"Beispielmaße: Brust 56 cm · Länge 68 cm",condition:"Guter Zustand",description:"Platzhalterartikel.",color:"#777b8b",type:"jacket"},
+ {id:6,name:"Retro Rock",brand:"Vintage",size:"40",price:"15",measurements:"Beispielmaße: Bund 40 cm · Länge 58 cm",condition:"Sehr guter Zustand",description:"Platzhalterartikel.",color:"#a58b60",type:"skirt"}
+];
+let items=JSON.parse(localStorage.getItem("secondlyRackItems")||"null")||starter;
+let editingId=null;
+const rack=document.getElementById("rack");
+const save=()=>localStorage.setItem("secondlyRackItems",JSON.stringify(items));
+function art(item){return `<div class="garment-art ${item.type||""}" style="--fabric:${item.color||"#b5aa9b"}"><div class="shape"></div></div>`}
+function render(){
+ rack.innerHTML="";
+ // Repeated visual loop makes the rail feel continuous; products remain selectable.
+ const display=[...items,...items,...items];
+ display.forEach((item,index)=>{
+  const el=document.createElement("button");el.className="garment";el.style.border=0;el.style.background="transparent";el.setAttribute("aria-label",item.name);
+  el.innerHTML=`<div class="hanger"></div>${art(item)}<div class="item-meta"><strong>${escapeHtml(item.name)}</strong><small>${escapeHtml(item.brand||"Vintage")} · ${escapeHtml(item.size||"")}</small></div>`;
+  el.addEventListener("click",()=>openDetail(item));rack.appendChild(el);
+ });
+}
+function escapeHtml(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function openDetail(item){
+ document.getElementById("dName").textContent=item.name;
+ document.getElementById("dSpecs").textContent=[item.brand,item.size&&"Größe "+item.size,item.condition,item.measurements].filter(Boolean).join(" · ");
+ document.getElementById("dPrice").textContent=item.price?item.price+" €":"Preis auf Anfrage";
+ document.getElementById("dDescription").textContent=item.description||"";
+ const photos=document.getElementById("photos");photos.innerHTML="";
+ [item.front,item.back].filter(Boolean).forEach(src=>{const box=document.createElement("div");box.className="photo";const img=document.createElement("img");img.src=src;box.appendChild(img);photos.appendChild(box)});
+ if(!photos.children.length){const box=document.createElement("div");box.className="photo";box.innerHTML=art(item);photos.appendChild(box)}
+ document.getElementById("detailBackdrop").classList.add("open");
+}
+document.getElementById("detailClose").onclick=()=>document.getElementById("detailBackdrop").classList.remove("open");
+document.getElementById("detailBackdrop").onclick=e=>{if(e.target.id==="detailBackdrop")e.currentTarget.classList.remove("open")};
+document.getElementById("adminOpen").onclick=()=>{renderManage();document.getElementById("adminBackdrop").classList.add("open")};
+document.getElementById("adminClose").onclick=()=>document.getElementById("adminBackdrop").classList.remove("open");
+document.getElementById("cancelEdit").onclick=resetForm;
+function resetForm(){editingId=null;document.getElementById("itemForm").reset();document.querySelector("#itemForm button[type=submit]").textContent="Artikel hinzufügen"}
+function renderManage(){
+ const list=document.getElementById("manageList");list.innerHTML="<strong style='font-size:12px'>Artikel auf der Stange</strong>";
+ items.forEach(item=>{const row=document.createElement("div");row.className="manage-row";row.innerHTML=`<span>${escapeHtml(item.name)} · ${escapeHtml(item.size||"")}</span><span><button data-edit="${item.id}">Bearbeiten</button> <button data-delete="${item.id}">Löschen</button></span>`;list.appendChild(row)});
+ list.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>{items=items.filter(x=>x.id!=b.dataset.delete);save();render();renderManage()});
+ list.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{const it=items.find(x=>x.id==b.dataset.edit);editingId=it.id;const f=document.getElementById("itemForm");["name","brand","size","price","measurements","condition","description"].forEach(k=>f.elements[k].value=it[k]||"");document.querySelector("#itemForm button[type=submit]").textContent="Änderungen speichern";window.scrollTo(0,0)});
+}
+async function fileData(file){if(!file)return null;return await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file)})}
+document.getElementById("itemForm").addEventListener("submit",async e=>{
+ e.preventDefault();const f=e.currentTarget;const data=Object.fromEntries(["name","brand","size","price","measurements","condition","description"].map(k=>[k,f.elements[k].value.trim()]));
+ const front=await fileData(f.elements.front.files[0]),back=await fileData(f.elements.back.files[0]);
+ if(editingId){const old=items.find(x=>x.id===editingId);Object.assign(old,data);if(front)old.front=front;if(back)old.back=back}
+ else items.push({id:Date.now(),...data,front,back,color:["#b6a18f","#89958d","#9b8490","#b1a36f","#7d8798"][items.length%5],type:""});
+ save();render();renderManage();resetForm();
+});
+let down=false,startX=0,scrollStart=0;
+rack.addEventListener("pointerdown",e=>{down=true;startX=e.clientX;scrollStart=rack.scrollLeft;rack.classList.add("dragging")});
+window.addEventListener("pointerup",()=>{down=false;rack.classList.remove("dragging")});
+rack.addEventListener("pointermove",e=>{if(!down)return;rack.scrollLeft=scrollStart-(e.clientX-startX)});
+render();
+</script>
+</body></html>

@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SECONDLY — Digital Rack</title>
+<style>
+:root{--ink:#171717;--line:#e9e9e9;--paper:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:Arial,Helvetica,sans-serif;-webkit-tap-highlight-color:transparent}
+header{height:64px;display:flex;align-items:center;padding:0 24px;border-bottom:1px solid #f1f1f1}
+.brand{font-size:13px;letter-spacing:.22em;font-weight:700}
+.brand span{font-weight:400;color:#888}
+main{min-height:calc(100vh - 64px - 60px);display:flex;flex-direction:column;justify-content:center;padding:35px 0 40px}
+.intro{text-align:center;padding:0 20px 34px}
+.intro h1{font-size:clamp(22px,3vw,34px);font-weight:400;letter-spacing:.02em;margin:0 0 8px}
+.intro p{margin:0;color:#888;font-size:12px;letter-spacing:.08em}
+.rack-shell{position:relative;width:100%;overflow:hidden}
+.rack-top{height:34px;position:relative;margin:0 4vw}
+.rack-top:before{content:"";position:absolute;left:0;right:0;top:15px;height:5px;border-radius:8px;background:linear-gradient(#d5d5d5,#888 45%,#eee 70%,#aaa);box-shadow:0 2px 3px #0001}
+.rack-scroll{display:flex;align-items:flex-start;overflow-x:auto;overflow-y:hidden;padding:0 7vw 24px;scrollbar-width:none;touch-action:pan-x;cursor:grab;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.rack-scroll::-webkit-scrollbar{display:none}
+.rack-scroll.dragging{cursor:grabbing;user-select:none}
+.garment{position:relative;flex:0 0 clamp(112px,14vw,178px);height:clamp(250px,32vw,360px);display:flex;flex-direction:column;align-items:center;padding:0 8px;border:0;background:transparent;font:inherit;color:inherit;cursor:pointer}
+.hanger{height:33px;width:100%;position:relative;flex:none}
+.hanger:before{content:"";position:absolute;left:50%;top:-1px;width:14px;height:13px;border:2px solid #aaa;border-bottom:0;border-radius:10px 10px 0 0;transform:translateX(-50%)}
+.hanger:after{content:"";position:absolute;left:50%;top:10px;width:70%;height:13px;border-top:2px solid #b8b8b8;border-left:2px solid #b8b8b8;border-right:2px solid #b8b8b8;transform:translateX(-50%);clip-path:polygon(0 0,100% 0,50% 100%)}
+.garment-art{position:relative;width:82%;height:clamp(165px,22vw,245px);filter:drop-shadow(0 7px 5px #0000000c);transition:transform .25s;pointer-events:none}
+.garment:hover .garment-art{transform:translateY(4px) scale(1.025)}
+.garment-art img{width:100%;height:100%;object-fit:contain;-webkit-user-drag:none}
+.shape{position:absolute;inset:0;background:var(--fabric,#b7b0a5);clip-path:polygon(28% 0,43% 5%,57% 5%,72% 0,100% 16%,86% 37%,75% 30%,78% 100%,22% 100%,25% 30%,14% 37%,0 16%);border-radius:8px 8px 3px 3px}
+.shape:after{content:"";position:absolute;left:50%;top:7%;height:89%;width:1px;background:#ffffff45}
+.pants .shape{clip-path:polygon(15% 0,85% 0,100% 100%,59% 100%,50% 42%,41% 100%,0 100%)}
+.skirt .shape{clip-path:polygon(25% 0,75% 0,100% 100%,0 100%)}
+.item-meta{text-align:center;margin-top:12px;line-height:1.5;pointer-events:none}
+.item-meta strong{display:block;font-size:11px;font-weight:600;letter-spacing:.04em}
+.item-meta small{display:block;font-size:10px;color:#888}
+.hint{text-align:center;color:#aaa;font-size:11px;letter-spacing:.06em}
+footer{text-align:center;color:#bbb;font-size:10px;letter-spacing:.12em;padding:25px}
+.backdrop{position:fixed;inset:0;background:#0005;display:none;align-items:flex-end;justify-content:center;z-index:5}
+.backdrop.open{display:flex}
+.detail{background:#fff;width:min(760px,100%);max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:24px;position:relative;padding-bottom:max(24px,env(safe-area-inset-bottom))}
+.close{position:absolute;right:16px;top:14px;border:0;background:#f4f4f4;border-radius:50%;width:36px;height:36px;font-size:20px;cursor:pointer;z-index:2}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:18px}
+.photos{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory}
+.photo{min-width:100%;height:300px;background:#f4f4f2;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;scroll-snap-align:center;border-radius:8px}
+.photo img{width:100%;height:100%;object-fit:contain}
+.photo .garment-art{height:220px;width:70%}
+.photo em{position:absolute;left:10px;bottom:8px;font-style:normal;font-size:10px;letter-spacing:.1em;color:#888}
+.tag{font-size:10px;letter-spacing:.15em;color:#999}
+.details h2{font-size:23px;font-weight:400;margin:4px 0 6px;padding-right:40px}
+.sub{font-size:13px;color:#666}
+.price{font-size:18px;margin:12px 0 14px}
+details{border-top:1px solid var(--line)}
+details:last-of-type{border-bottom:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:14px 0;font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";font-size:18px;color:#888}
+details[open] summary:after{content:"–"}
+.body{padding:0 0 14px;font-size:13px;line-height:1.7;color:#555}
+.body p{margin:0 0 8px;white-space:pre-wrap}
+.body dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 14px}
+.body dt{color:#999}.body dd{margin:0}
+@media(max-width:600px){header{padding:0 16px}.rack-scroll{padding-left:4vw;padding-right:4vw}.garment{flex-basis:128px;height:275px}.garment-art{height:185px}.detail{padding:20px 16px}.detail-grid{grid-template-columns:1fr}.photo{height:260px}}
+</style>
+</head>
+<body>
+<header><div class="brand">SECONDLY <span>/ DIGITAL RACK</span></div></header>
+<main>
+ <div class="intro"><h1>Dein nächstes Lieblingsstück.</h1><p>VINTAGE · SECOND HAND · SELECTED PIECES</p></div>
+ <div class="rack-shell"><div class="rack-top"></div><div class="rack-scroll" id="rack" aria-label="Kleiderstange – nach links und rechts wischen"></div></div>
+ <div class="hint">← WISCHEN ZUM ENTDECKEN →</div>
+</main>
+<footer>SECONDLY · SELECTED WITH CARE</footer>
+<div class="backdrop" id="bd"><section class="detail" role="dialog" aria-modal="true"><button class="close" id="closeBtn" aria-label="Schließen">×</button>
+ <div class="detail-grid"><div class="photos" id="photos"></div>
+ <div class="details"><div class="tag">SECONDLY SELECTED</div><h2 id="dName"></h2><div class="sub" id="dSub"></div><div class="price" id="dPrice"></div>
+  <details open><summary>Maße</summary><div class="body" id="dMeasure"></div></details>
+  <details><summary>Artikeldetails</summary><div class="body" id="dDetails"></div></details>
+ </div></div></section></div>
+<script>
+// Daten: items.json neben index.html. Fällt auf diese Beispieldaten zurück (z. B. beim Öffnen per Doppelklick).
+const DATA_URL="items.json";
+const FALLBACK=[
+ {id:1,name:"Vintage Strickpullover",brand:"Selected vintage",size:"M",price:18,condition:"Sehr guter Zustand",material:"100% Wolle",measurements:["Brust 54 cm","Länge 66 cm"],description:"Beispielartikel.",color:"#b8a18e",type:""},
+ {id:2,name:"Retro Hemd",brand:"Vintage",size:"L",price:14,condition:"Guter Zustand",material:"Baumwolle",measurements:["Brust 58 cm","Länge 74 cm"],description:"Beispielartikel.",color:"#718078",type:""},
+ {id:3,name:"Cordhose",brand:"Vintage",size:"W32",price:22,condition:"Sehr guter Zustand",material:"Cord",measurements:["Bund 42 cm","Länge 102 cm"],description:"Beispielartikel.",color:"#9a765c",type:"pants"}
+];
+const $=id=>document.getElementById(id);
+const rack=$("rack");
+const esc=(s="")=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const art=(it,photo=true)=>`<div class="garment-art ${esc(it.type||"")}" style="--fabric:${esc(it.color||"#b5aa9b")}">${photo&&it.front?`<img src="${esc(it.front)}" alt="" draggable="false" loading="lazy">`:`<div class="shape"></div>`}</div>`;
+const money=p=>{const n=Number(p);return p===""||p==null||isNaN(n)?"Preis auf Anfrage":n.toLocaleString("de-DE",{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2})+" €"};
+let items=[],setW=0,looping=false;
+
+function card(it){
+ const b=document.createElement("button");b.className="garment";b.setAttribute("aria-label",it.name);
+ b.innerHTML=`<div class="hanger"></div>${art(it)}<div class="item-meta"><strong>${esc(it.name)}</strong><small>${esc(it.brand||"Vintage")} · ${esc(it.size||"")}</small></div>`;
+ b.addEventListener("click",()=>{if(!moved)openDetail(it)});
+ return b;
+}
+function render(){
+ rack.innerHTML="";looping=false;
+ items.forEach(it=>rack.appendChild(card(it)));
+ // Endlosschleife nur, wenn die Stange breiter als der Bildschirm ist
+ if(items.length>1&&rack.scrollWidth>rack.clientWidth*1.1){
+  const pad=parseFloat(getComputedStyle(rack).paddingLeft)*2;
+  setW=rack.scrollWidth-pad;
+  for(let i=0;i<2;i++)items.forEach(it=>rack.appendChild(card(it)));
+  rack.scrollLeft=setW;looping=true;
+ }
+}
+rack.addEventListener("scroll",()=>{
+ if(!looping)return;
+ if(rack.scrollLeft<setW*0.5)rack.scrollLeft+=setW;
+ else if(rack.scrollLeft>setW*1.5)rack.scrollLeft-=setW;
+},{passive:true});
+
+// Maus-Ziehen (Touch wischt nativ). Schwelle verhindert versehentliche Klicks.
+let down=false,moved=false,startX=0,startScroll=0;
+rack.addEventListener("pointerdown",e=>{if(e.pointerType!=="mouse")return;down=true;moved=false;startX=e.clientX;startScroll=rack.scrollLeft});
+window.addEventListener("pointermove",e=>{if(!down)return;const dx=e.clientX-startX;if(Math.abs(dx)>6){moved=true;rack.classList.add("dragging")}if(moved)rack.scrollLeft=startScroll-dx});
+window.addEventListener("pointerup",()=>{if(!down)return;down=false;rack.classList.remove("dragging");setTimeout(()=>moved=false,0)});
+let tStart=0;
+rack.addEventListener("touchstart",e=>{tStart=e.touches[0].clientX;moved=false},{passive:true});
+rack.addEventListener("touchmove",e=>{if(Math.abs(e.touches[0].clientX-tStart)>8)moved=true},{passive:true});
+rack.addEventListener("touchend",()=>setTimeout(()=>moved=false,50));
+
+function openDetail(it){
+ $("dName").textContent=it.name;
+ $("dSub").textContent=[it.brand,it.size&&"Größe "+it.size].filter(Boolean).join(" · ");
+ $("dPrice").textContent=money(it.price);
+ const m=[].concat(it.measurements||[]).filter(Boolean);
+ $("dMeasure").innerHTML=(it.size?`<dl><dt>Größe</dt><dd>${esc(it.size)}</dd></dl>`:"")+(m.length?`<p style="margin-top:8px">${m.map(esc).join("<br>")}</p>`:"")||"<p>Keine Maße angegeben.</p>";
+ const rows=[["Zustand",it.condition],["Material",it.material],["Marke",it.brand]].filter(r=>r[1]);
+ $("dDetails").innerHTML=(rows.length?`<dl>${rows.map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join("")}</dl>`:"")+(it.description?`<p style="margin-top:10px">${esc(it.description)}</p>`:"");
+ const ph=$("photos");ph.innerHTML="";
+ [[it.front,"VORNE"],[it.back,"HINTEN"]].filter(p=>p[0]).forEach(([src,l])=>{const d=document.createElement("div");d.className="photo";d.innerHTML=`<img src="${esc(src)}" alt="${esc(it.name)} ${l.toLowerCase()}"><em>${l}</em>`;ph.appendChild(d)});
+ if(!ph.children.length){const d=document.createElement("div");d.className="photo";d.innerHTML=art(it,false);ph.appendChild(d)}
+ document.querySelectorAll("#bd details").forEach((d,i)=>d.open=i===0);
+ $("bd").classList.add("open");$("bd").querySelector(".detail").scrollTop=0;
+}
+const closeDetail=()=>$("bd").classList.remove("open");
+$("closeBtn").onclick=closeDetail;
+$("bd").onclick=e=>{if(e.target.id==="bd")closeDetail()};
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeDetail()});
+
+async function load(){
+ try{const r=await fetch(DATA_URL,{cache:"no-cache"});if(!r.ok)throw 0;items=await r.json()}
+ catch(e){items=FALLBACK}
+ render();
+}
+load();
+addEventListener("resize",()=>{clearTimeout(window._t);window._t=setTimeout(render,250)});
+</script>
+</body>
+</html>
