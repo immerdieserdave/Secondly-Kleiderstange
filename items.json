@@ -1,0 +1,21 @@
+[
+  {
+    "id": 1,
+    "name": "Desigual x Cirque du Soleil Langarmshirt",
+    "brand": "Desigual",
+    "size": "M",
+    "price": 29,
+    "condition": "Sehr guter Zustand",
+    "material": "",
+    "measurements": [
+      "Achselmaß 41 cm",
+      "Länge 64 cm",
+      "Ärmellänge 53 cm"
+    ],
+    "description": "Langarmshirt aus der Desigual x Cirque du Soleil Kollektion mit großem Frontprint, Nieten an den Schultern und gemusterten Ärmeln.",
+    "color": "#1d1d1f",
+    "type": "",
+    "front": "",
+    "back": ""
+  }
+]
