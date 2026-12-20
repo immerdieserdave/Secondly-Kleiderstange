@@ -50,7 +50,7 @@ footer{text-align:center;padding:20px;font-family:Arial,sans-serif;letter-spacin
 <input id="q" type="search" placeholder="🔍 Suchen: Marke, Teil, Farbe …">
 <select id="brand"><option value="">Alle Marken</option></select>
 <select id="size"><option value="">Alle Größen</option></select>
-<select id="sort"><option value="new">Neueste zuerst</option><option value="low">Preis: günstig zuerst</option><option value="high">Preis: teuer zuerst</option></select>
+<select id="sort"><option value="hot">Highlights zuerst</option><option value="new">Neueste zuerst</option><option value="low">Preis: günstig zuerst</option><option value="high">Preis: teuer zuerst</option></select>
 </div></div>
 <div class="count" id="count"></div>
 <main class="grid" id="grid"></main>
@@ -64,7 +64,14 @@ function fill(sel,vals){[...new Set(vals.filter(Boolean))].sort().forEach(v=>{co
 function render(){
  const q=$('q').value.toLowerCase(),b=$('brand').value,s=$('size').value,sort=$('sort').value;
  let list=items.filter(i=>(!b||i.brand===b)&&(!s||String(i.size)===s)&&(!q||(i.name+' '+i.brand+' '+i.size+' '+(i.description||'')).toLowerCase().includes(q)));
- if(sort==='low')list.sort((a,b)=>a.price-b.price);else if(sort==='high')list.sort((a,b)=>b.price-a.price);else list.sort((a,b)=>b.id-a.id);
+ const hotBrands=['hoodboyz','gucci','max mara','ermanno','ski-doo','sundek','adidas','nike','levis',"levi's",'ralph lauren','chaps','boss','tommy','lacoste','carhartt','volcom','dickies','desigual','west company','best company','trussardi','fulignati','valentino','armani','kappa','reebok','champion','karl kani','alpha industries','jack wolfskin','the north face','superdry','replay','guess','zara'];
+const score=i=>{let s=i.price;const b=(i.brand||'').toLowerCase(),n=(i.name||'').toLowerCase();
+if(hotBrands.some(x=>b.includes(x)))s+=25;
+if(/vintage|designer|leder|seide|wolle|kaschmir|made in italy|sammler|rare|selten/.test(n))s+=12;
+if(/^(6[0-9]|7[0-9]|8[0-9]|9[0-9]|1[0-4][0-9]|15[0-2])$/.test(i.size||''))s-=60;
+if(/baby|kinder|mädchen|jungen/.test(n))s-=40;
+return s};
+if(sort==='low')list.sort((a,b)=>a.price-b.price);else if(sort==='high')list.sort((a,b)=>b.price-a.price);else if(sort==='new')list.sort((a,b)=>b.id-a.id);else list.sort((a,b)=>score(b)-score(a));
  $('count').textContent=list.length+' von '+items.length+' Teilen an der Stange';
  $('grid').innerHTML=list.map(i=>`<article class="card" onclick="openItem(${i.id})"><img loading="lazy" src="${i.front}" alt="${i.name}"><div class="info"><div class="name">${i.name}</div><div class="meta">${i.brand} · ${i.size}${i.condition?' · '+i.condition:''}</div><div class="price">${money(i.price)}</div></div></article>`).join('')||'<p>Kein Teil gefunden — versuch es mit einem anderen Suchwort. 🌼</p>';
 }
