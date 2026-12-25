@@ -19,6 +19,11 @@ h1{margin:4px 0 2px;font-size:clamp(24px,6vw,40px)}
 .controls .row{display:flex;gap:8px;flex-wrap:wrap;max-width:1100px;margin:0 auto}
 input,select{font:inherit;font-family:Arial,sans-serif;padding:10px;border:2px solid var(--brown);border-radius:12px;background:#fffdf7}
 input{flex:2 1 180px}select{flex:1 1 120px}
+.cats{display:flex;gap:8px;flex-wrap:wrap;max-width:1100px;margin:10px auto 2px}
+.chip{font:inherit;font-family:Arial,sans-serif;font-size:14px;padding:9px 14px;border:2px solid var(--brown);border-radius:999px;background:#fffdf7;color:var(--ink);cursor:pointer;min-height:42px}
+.chip .n{font-size:12px;color:var(--brown);margin-left:5px}
+.chip.active{background:var(--orange);border-color:var(--rust);color:#fff;font-weight:bold}
+.chip.active .n{color:#ffe9d6}
 .count{text-align:center;font-family:Arial,sans-serif;font-size:13px;color:var(--brown);margin:10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px;padding:6px 14px 30px;max-width:1100px;margin:0 auto}
 .card{background:#fffdf7;border:2px solid #ecd9b8;border-radius:16px;overflow:hidden;cursor:pointer;box-shadow:0 2px 8px rgba(107,70,50,.12)}
@@ -52,19 +57,52 @@ footer{text-align:center;padding:20px;font-family:Arial,sans-serif;letter-spacin
 <select id="brand"><option value="">Alle Marken</option></select>
 <select id="size"><option value="">Alle Größen</option></select>
 <select id="sort"><option value="hot">Highlights zuerst</option><option value="new">Neueste zuerst</option><option value="low">Preis: günstig zuerst</option><option value="high">Preis: teuer zuerst</option></select>
-</div></div>
+</div><div class="cats" id="cats" aria-label="Kategorien"></div></div>
 <div class="count" id="count"></div>
 <main class="grid" id="grid"></main>
 <footer>SECONDLY · SELECTED WITH CARE</footer>
 <dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
 <script>
 let items=[];
+const CATEGORIES=['Oberteile','Jacken & Mäntel','Hosen','Kleider & Röcke','Schuhe','Kinder & Baby','Accessoires','Sonstiges'];
+const KID_SIZES=new Set(['56','62','68','74','80','86','92','98','104','110','116','122','128','134','140','146','152','158','164']);
+const selectedCats=new Set();
+function primaryCat(t){
+ if(/schlafanzug|bademantel|strampler/.test(t))return 'Sonstiges';
+ if(/schuh|sneaker|stiefel|\bboots?\b|sandale|pumps|ballerina|loafer/.test(t))return 'Schuhe';
+ if(/mütze|schal-paket|handtasche|umhängetasche|rucksack|\bcap\b|sonnenbrille|krawatte|handschuh|socken|stirnband|hut\b|bucket hat/.test(t))return 'Accessoires';
+ const noBarock=t.replace(/barock/g,'');
+ if(/kleid|skirt|\bdress\b|skort|dirndl/.test(t)||(/rock/.test(noBarock)&&!/pullover/.test(t)))return 'Kleider & Röcke';
+ const noStrick=t.replace(/strickjacke/g,'strick');
+ if(/jacke|jäckchen|jacket|mantel|\bcoat\b|trenchcoat|windbreaker|parka|weste\b|blazer|anorak/.test(noStrick))return 'Jacken & Mäntel';
+ if(/hose|jeans|shorts|leggings|treggings|trackpants|chino|jeggings|culotte/.test(t))return 'Hosen';
+ if(/shirt|polo|hemd|bluse|pullover|pullunder|hoodie|sweater|sweatshirt|troyer|longsleeve|langarm|\btop\b|blusentop|tunika|cardigan|strick|fleece|trikot|\bbody\b|oberteil|rollkragen|tanktop|bustier|bralette|henley|half-zip|crewneck/.test(t))return 'Oberteile';
+ return null;
+}
+function catsOf(i){
+ const name=(i.name||'').toLowerCase();
+ let c=primaryCat(name);
+ if(!c)c=primaryCat((i.description||'').toLowerCase());
+ if(!c&&i.type==='pants')c='Hosen';
+ if(!c&&i.type==='top')c='Oberteile';
+ const out=[c||'Sonstiges'];
+ if(/baby|kinder|mädchen|jungen|\bkids\b|monate/.test(name)||KID_SIZES.has(String(i.size).trim()))out.push('Kinder & Baby');
+ return out;
+}
+function buildCats(){
+ const box=$('cats');box.innerHTML='';
+ const mk=(label,count,active,fn)=>{const b=document.createElement('button');b.type='button';b.className='chip'+(active?' active':'');b.setAttribute('aria-pressed',active);b.textContent=label;const n=document.createElement('span');n.className='n';n.textContent=count;b.appendChild(n);b.onclick=fn;box.appendChild(b)};
+ mk('Alle',items.length,selectedCats.size===0,()=>{selectedCats.clear();buildCats();render()});
+ CATEGORIES.forEach(c=>{const count=items.filter(i=>i._cats.includes(c)).length;if(!count)return;
+  mk(c,count,selectedCats.has(c),()=>{selectedCats.has(c)?selectedCats.delete(c):selectedCats.add(c);buildCats();render()})});
+}
+
 const $=id=>document.getElementById(id);
 const money=p=>Number(p).toLocaleString('de-DE',{minimumFractionDigits:p%1?2:0,maximumFractionDigits:2})+' €';
 function fill(sel,vals){[...new Set(vals.filter(Boolean))].sort().forEach(v=>{const o=document.createElement('option');o.value=o.textContent=v;sel.appendChild(o)})}
 function render(){
  const q=$('q').value.toLowerCase(),b=$('brand').value,s=$('size').value,sort=$('sort').value;
- let list=items.filter(i=>(!b||i.brand===b)&&(!s||String(i.size)===s)&&(!q||(i.name+' '+i.brand+' '+i.size+' '+(i.description||'')).toLowerCase().includes(q)));
+ let list=items.filter(i=>(selectedCats.size===0||i._cats.some(c=>selectedCats.has(c)))&&(!b||i.brand===b)&&(!s||String(i.size)===s)&&(!q||(i.name+' '+i.brand+' '+i.size+' '+(i.description||'')).toLowerCase().includes(q)));
  const hotBrands=['hoodboyz','gucci','max mara','ermanno','ski-doo','sundek','adidas','nike','levis',"levi's",'ralph lauren','chaps','boss','tommy','lacoste','carhartt','volcom','dickies','desigual','west company','best company','trussardi','fulignati','valentino','armani','kappa','reebok','champion','karl kani','alpha industries','jack wolfskin','the north face','superdry','replay','guess','zara'];
 const score=i=>{let s=i.price;const b=(i.brand||'').toLowerCase(),n=(i.name||'').toLowerCase();
 if(hotBrands.some(x=>b.includes(x)))s+=25;
@@ -81,7 +119,7 @@ function openItem(id){const i=items.find(x=>x.id===id);if(!i)return;
  $('dlgBody').innerHTML=`<img id="big" src="${imgs[0]}" alt="${i.name}">${imgs.length>1?'<div class="thumbs">'+imgs.map(s=>`<img src="${s}" onclick="document.getElementById('big').src=this.src">`).join('')+'</div>':''}<h2>${i.name}</h2><div>${i.brand} · Größe ${i.size}${i.condition?' · '+i.condition:''}</div>${i.material?'<div>Material: '+i.material+'</div>':''}${i.measurements&&i.measurements.length?'<div>Maße: '+i.measurements.join(' · ')+'</div>':''}<p>${i.description||''}</p><div class="price">${money(i.price)}</div>${i.url?`<a class="vinted" href="${i.url}" target="_blank" rel="noopener">Auf Vinted ansehen</a><br>`:''}<br><button class="close" onclick="document.getElementById('dlg').close()">Schließen</button>`;
  $('dlg').showModal();}
 ['q','brand','size','sort'].forEach(id=>$(id).addEventListener('input',render));
-fetch('items.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{items=d;fill($('brand'),items.map(i=>i.brand));fill($('size'),items.map(i=>String(i.size)));render()}).catch(()=>{$('count').textContent='Teile konnten nicht geladen werden.'});
+fetch('items.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{items=d;items.forEach(i=>i._cats=catsOf(i));buildCats();fill($('brand'),items.map(i=>i.brand));fill($('size'),items.map(i=>String(i.size)));render()}).catch(()=>{$('count').textContent='Teile konnten nicht geladen werden.'});
 </script>
 </body>
 </html>
